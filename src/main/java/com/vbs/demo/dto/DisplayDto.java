@@ -10,5 +10,6 @@ import lombok.NoArgsConstructor;
 public class DisplayDto {
     String username;
     double balance;
+    boolean frozen;
 }
 

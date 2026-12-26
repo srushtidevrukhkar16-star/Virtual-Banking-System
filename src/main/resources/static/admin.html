@@ -769,12 +769,13 @@
                         <th>Email</th>
                         <th>Role</th>
                         <th>Balance</th>
+                        <th>Account Status</th>
                         <th>Actions</th>
                     </tr>
                     </thead>
                     <tbody id="usersTableBody">
                     <tr>
-                        <td colspan="7" class="empty-state">
+                        <td colspan="8" class="empty-state">
                             <div class="empty-state-icon">⏳</div>
                             <div class="empty-state-text">Loading users...</div>
                         </td>
@@ -992,26 +993,48 @@
         const pageUsers = users.slice(startIdx, endIdx);
 
         // Display users
+
         tableBody.innerHTML = pageUsers.map(user => `
-            <tr>
-                <td><span class="user-id">#${user.id}</span></td>
-                <td><span class="user-name">${user.name}</span></td>
-                <td>${user.username}</td>
-                <td><span class="user-email">${user.email}</span></td>
-                <td>
-                    <span class="user-role ${user.role.toLowerCase()}">
-                        ${user.role.charAt(0).toUpperCase() + user.role.slice(1)}
-                    </span>
-                </td>
-                <td><span class="user-balance">₹${user.balance.toFixed(2)}</span></td>
-                <td>
-                    <div class="action-buttons">
-                        <button class="btn-action btn-view" onclick="viewUser(${user.id})">👁️ View</button>
-                        <button class="btn-action btn-delete" onclick="confirmDeleteUser(${user.id}, '${user.name}')">🗑️ Delete</button>
-                    </div>
-                </td>
-            </tr>
-        `).join('');
+    <tr>
+        <td><span class="user-id">#${user.id}</span></td>
+        <td><span class="user-name">${user.name}</span></td>
+        <td>${user.username}</td>
+        <td><span class="user-email">${user.email}</span></td>
+        <td>
+            <span class="user-role ${user.role.toLowerCase()}">
+                ${user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+            </span>
+        </td>
+        <td><span class="user-balance">₹${user.balance.toFixed(2)}</span></td>
+
+        <td>
+            ${user.role.toLowerCase() === 'customer'
+            ? (user.frozen
+                ? '<span style="color:red;font-weight:bold;">Frozen</span>'
+                : '<span style="color:green;font-weight:bold;">Active</span>')
+            : 'N/A'}
+        </td>
+
+        <td>
+            <div class="action-buttons">
+                <button class="btn-action btn-view"
+                    onclick="viewUser(${user.id})">👁️ View</button>
+
+                <button class="btn-action"
+                    style="background:${user.frozen ? '#d4edda' : '#ffe0de'};
+                    color:${user.frozen ? '#155724' : '#f5576c'};"
+                    onclick="changeAccountFreeze(${user.id}, '${user.frozen ? 'unfreeze' : 'freeze'}')">
+                    ${user.frozen ? 'Unfreeze' : 'Freeze'}
+                </button>
+
+                <button class="btn-action btn-delete"
+                    onclick="confirmDeleteUser(${user.id}, '${user.name}')">
+                    🗑️ Delete
+                </button>
+            </div>
+        </td>
+    </tr>
+`).join('');
 
         // Display pagination
         if (totalPages > 1) {
@@ -1204,14 +1227,19 @@
         userToDeleteId = null;
     }
 
-   
     async function deleteUser() {
-        if (!userToDeleteId) return;
+        if (!userToDeleteId || !userId) {
+            showMessage('adminMessage', 'User ID or Admin ID missing', 'error');
+            return;
+        }
 
         try {
-            const response = await fetch(`${API_URL}/delete-user/${userToDeleteId}/admin/${userId}`, {
-                method: 'DELETE'
-            });
+            const response = await fetch(
+                `${API_URL}/delete-user/${userToDeleteId}/admin/${userId}`,
+                {
+                    method: 'DELETE'
+                }
+            );
 
             const message = await response.text();
 
@@ -1219,20 +1247,36 @@
                 throw new Error(message || 'Failed to delete user');
             }
 
-            // Check if the response message indicates failure (even with 200 status)
-            if (message.includes('Please empty account to delete') || message.includes('not found')) {
-                showMessage('adminMessage', message, 'error');
-                closeDeleteConfirm();
-                return;
+            closeDeleteConfirm();
+            showMessage('adminMessage', message, 'success');
+
+            await loadAllUsers(currentSortBy, currentSortOrder);
+
+        } catch (error) {
+            console.error('Delete error:', error);
+            showMessage('adminMessage', error.message, 'error');
+        }
+    }
+
+    async function changeAccountFreeze(id, action) {
+        try {
+            const response = await fetch(`${API_URL}/${action}/${id}`, {
+                method: 'POST'
+            });
+
+            const message = await response.text();
+
+            if (!response.ok) {
+                throw new Error(message || 'Account status update failed');
             }
 
-            showMessage('adminMessage', message || 'User deleted successfully!', 'success');
-            closeDeleteConfirm();
-            loadAllUsers(currentSortBy, currentSortOrder);
+            showMessage('adminMessage', message, 'success');
+
+            await loadAllUsers(currentSortBy, currentSortOrder);
+
         } catch (error) {
-            console.error('Error deleting user:', error);
-            showMessage('adminMessage', `Error: ${error.message}`, 'error');
-            closeDeleteConfirm();
+            showMessage('adminMessage', error.message, 'error');
+            console.error('Account status error:', error);
         }
     }
 

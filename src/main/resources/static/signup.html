@@ -178,14 +178,7 @@
                 <input type="password" id="signupPassword" required>
             </div>
 
-            <div class="form-group">
-                <label>Role</label>
-                <select id="signupRole" required>
-                    <option value="">Select Role</option>
-                    <option value="customer">Customer</option>
-                    <option value="admin">Admin</option>
-                </select>
-            </div>
+
 
             <button type="submit" class="btn">Create Account</button>
         </form>
@@ -216,7 +209,7 @@
             username: document.getElementById("signupUsername").value,
             email: document.getElementById("signupEmail").value,
             password: document.getElementById("signupPassword").value,
-            role: document.getElementById("signupRole").value
+
         };
 
         fetch("http://localhost:8081/register", {

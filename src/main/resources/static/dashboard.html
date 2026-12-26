@@ -428,6 +428,71 @@
 
 
         }
+        .account-status {
+            margin-top: 20px;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: linear-gradient(135deg, #f8fafc, #eef4ff);
+            border: 1px solid #dbe5f1;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+        }
+
+        .account-status p {
+            margin: 0;
+            color: #475569;
+            font-weight: 600;
+        }
+
+        #accountStatus {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+        }
+
+        #accountStatus.active {
+            color: #166534;
+            background: #dcfce7;
+        }
+
+        #accountStatus.frozen {
+            color: #991b1b;
+            background: #fee2e2;
+        }
+
+        .account-status button {
+            padding: 10px 16px;
+            color: white;
+            font-weight: 600;
+            border: 0;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .account-status button#freezeButton {
+            background-color: #c62828;
+        }
+
+        .account-status button#unfreezeButton {
+            background-color: #15803d;
+        }
+
+        @media (max-width: 600px) {
+            .account-status {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .account-status button {
+                width: 100%;
+            }
+        }
     </style>
 </head>
 <body>
@@ -452,6 +517,11 @@
         <div class="account-balance">
             <p>Available Balance</p>
             <div class="balance-amount">₹ <span id="balance">0.00</span></div>
+        </div>
+        <div class="account-status">
+            <p>Account status: <strong id="accountStatus">Loading...</strong></p>
+            <button id="freezeButton" type="button">Freeze Account</button>
+            <button id="unfreezeButton" type="button">Unfreeze Account</button>
         </div>
 
         <div class="transaction-buttons">
@@ -590,10 +660,24 @@
                 document.getElementById('balance').textContent =
                     data.balance.toFixed(2);
             }
+
+            const accountStatus = document.getElementById('accountStatus');
+            const freezeButton = document.getElementById('freezeButton');
+            const unfreezeButton = document.getElementById('unfreezeButton');
+
+            accountStatus.textContent = data.frozen ? 'Frozen' : 'Active';
+            accountStatus.className = data.frozen ? 'frozen' : 'active';
+            freezeButton.style.display =
+                (!data.frozen && role === 'customer') ? 'inline-block' : 'none';
+
+            unfreezeButton.style.display =
+                (data.frozen && role === 'customer') ? 'inline-block' : 'none';
+
         } catch {
             showMessage('dashMessage', 'Failed to load dashboard', 'error');
         }
     }
+
 
     function openWithdrawModal() {
         document.getElementById('withdrawModal').classList.add('show');
@@ -649,7 +733,7 @@
                 });
                 const result = await response.text();
 
-                if (result && result.toLowerCase().includes('withdrawal')) {
+                if (result && result.toLowerCase().includes('success')) {
                     showMessage('dashMessage', 'Withdrawal successful!', 'success');
                     closeWithdrawModal();
                     loadDashboard();
@@ -826,6 +910,38 @@
                 console.error('Update error:', error);
             }
         });
+    async function changeAccountFreeze(action) {
+        try {
+            const response = await fetch(`${API_URL}/${action}/${userId}`, {
+                method: 'POST'
+            });
+
+            const message = await response.text();
+            showMessage('dashMessage', message, response.ok ? 'success' : 'error');
+            await loadDashboard();
+        } catch (error) {
+            showMessage('dashMessage', 'Could not update account status', 'error');
+            console.error(error);
+        }
+    }
+
+    document.getElementById('freezeButton').addEventListener('click', () => {
+        changeAccountFreeze('freeze');
+    });
+
+    document.getElementById('unfreezeButton').addEventListener('click', () => {
+
+        if (role === 'customer') {
+            showMessage(
+                'dashMessage',
+                'Your account is frozen. Please contact the bank administrator to unfreeze your account.',
+                'error'
+            );
+            return;
+        }
+
+        changeAccountFreeze('unfreeze');
+    });
 
 </script>
 

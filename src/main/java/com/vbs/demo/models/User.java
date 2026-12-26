@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Data
 public class User {
+    private boolean frozen = false;
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     int id;

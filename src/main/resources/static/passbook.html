@@ -180,8 +180,28 @@
         </div>
 
         <div class="transactions-section">
+
+            <div style="display:flex; justify-content:space-between;
+                align-items:center; margin-bottom:25px; flex-wrap:wrap; gap:15px;">
+
+                <h3>Transaction History</h3>
+
+                <button onclick="downloadStatement()"
+                        style="padding:12px 20px;
+                       background:linear-gradient(135deg,#667eea,#764ba2);
+                       color:white;
+                       border:none;
+                       border-radius:8px;
+                       font-weight:600;
+                       cursor:pointer;">
+                    📄 Download Bank Statement
+                </button>
+
+            </div>
+
             <div id="transactionsList" class="transactions-list"></div>
             <div id="paginationControls" class="pagination"></div>
+
         </div>
 
     </div>
@@ -203,12 +223,24 @@
             `dashboard.html?id=${userId}&role=${encodeURIComponent(role)}`;
     }
 
-    async function loadPassbook(){
+    async function loadPassbook() {
         const r = await fetch(`${API_URL}/passbook/${userId}`);
+
+        if (!r.ok) {
+            transactions = [];
+            render();
+            document.getElementById('currentBalance').textContent = 'Access denied';
+            alert('Access denied. You can only view your own passbook.');
+            return;
+        }
+
         transactions = await r.json();
-        if(transactions.length)
-            document.getElementById('currentBalance').textContent =
-                transactions[transactions.length-1].currBalance.toFixed(2);
+
+        const balance = document.getElementById('currentBalance');
+        balance.textContent = transactions.length
+            ? transactions[transactions.length - 1].currBalance.toFixed(2)
+            : '0.00';
+
         render();
     }
 
@@ -261,6 +293,36 @@
 
     function go(p){currentPage=p;render()}
     function logout(){location.href='home.html'}
+    async function downloadStatement() {
+        try {
+            const response = await fetch(
+                `${API_URL}/statement/${userId}`
+            );
+
+            if (!response.ok) {
+                alert("Unable to download bank statement.");
+                return;
+            }
+
+            const blob = await response.blob();
+
+            const url = window.URL.createObjectURL(blob);
+
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "Bank_Statement.pdf";
+
+            document.body.appendChild(a);
+            a.click();
+
+            a.remove();
+            window.URL.revokeObjectURL(url);
+
+        } catch (error) {
+            console.error("PDF Download Error:", error);
+            alert("Something went wrong while downloading the statement.");
+        }
+    }
 
     window.onload=()=>{
         getUserIdFromURL();
